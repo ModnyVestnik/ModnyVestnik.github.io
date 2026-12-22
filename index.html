@@ -56,7 +56,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible,
 label{display:block;font-weight:700;font-size:15px;margin:16px 0 6px}
 .panel>label:first-of-type,.first{margin-top:0}
 .sub{font-weight:500;color:var(--mute)}
-input[type=text],input[type=date],textarea,input[type=search]{width:100%;font-size:16px;min-height:48px;padding:11px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--soft)}
+input[type=text],input[type=date],textarea,input[type=search],input[type=email]{width:100%;font-size:16px;min-height:48px;padding:11px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--soft)}
 input:focus,textarea:focus{border-color:var(--redt);outline:none}
 textarea{min-height:100px;resize:vertical;line-height:1.5}
 #name{font-size:20px;font-weight:700;min-height:56px}
@@ -125,6 +125,9 @@ details[open]>summary{margin-bottom:6px}
 .st.active{background:var(--oksoft);color:var(--ok)}.st.used,.st.expired{background:var(--warnsoft);color:var(--warn)}.st.cancelled{background:var(--redsoft);color:var(--redt)}
 @media(max-width:720px){.ritem{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}.ritem .d{grid-column:1}.ritem .st{grid-row:1;grid-column:2}}
 .empty{padding:36px 20px;text-align:center;color:var(--mute)}
+.authcard{max-width:560px;margin:6vh auto;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(22px,4vw,36px)}
+.authcard h1{font-size:clamp(28px,4vw,40px);font-weight:800;margin:0 0 8px;line-height:1.05}.authcard .sub{margin:0 0 18px}#authMsg{font-weight:600;min-height:1.4em}
+.out{background:transparent;color:#fff;border-color:rgba(255,255,255,.5);min-height:40px;padding:6px 14px;font-size:14px}.out:hover{border-color:#fff}
 .banner{background:var(--warnsoft);color:var(--warn);border-radius:14px;padding:12px 16px;font-weight:600;font-size:14px;margin-bottom:16px}
 .banner[hidden]{display:none}
 @media(prefers-reduced-motion:no-preference){button,.tile{transition:background .15s,border-color .15s}}
@@ -133,10 +136,21 @@ details[open]>summary{margin-bottom:6px}
 <body>
 <header class="top"><div class="in">
 <div class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#f7f7f7" stroke-width="16" stroke-linecap="round"><path d="M50 12v76M17 31l66 38M17 69l66-38"/></g></svg><div><b>Сертификаты</b><span>Модный вестник</span></div></div>
+<button type="button" id="bOut" class="out" hidden>Выйти</button>
 <nav aria-label="Разделы"><a href="#create" id="nCreate">Создать</a><a href="#registry" id="nRegistry">Реестр и проверка</a></nav>
 </div></header>
 
 <main>
+<section class="view" id="vAuth" hidden>
+<div class="authcard">
+<h1>Вход</h1>
+<p class="sub" id="authText">Введите свою почту. Мы пришлём письмо со ссылкой для входа.</p>
+<form id="authForm" class="checkbox"><input type="email" id="authEmail" placeholder="ваша@почта.ru" autocomplete="email" required aria-label="Почта"><button class="main" type="submit" id="bSend">Получить ссылку</button></form>
+<form id="codeForm" class="checkbox" hidden><input type="text" id="authCode" placeholder="Код из письма" inputmode="numeric" autocomplete="one-time-code" aria-label="Код из письма"><button class="main" type="submit">Войти</button></form>
+<p id="authMsg" role="status" aria-live="polite"></p>
+<button type="button" id="bOut2" class="ghost" hidden>Выйти и войти с другой почтой</button>
+</div>
+</section>
 <section class="view" id="vCreate">
 <div class="stagewrap">
 <div class="banner" id="dbBanner" hidden>Реестр сейчас недоступен, поэтому сертификаты не попадут в проверку. Откройте страницу под своим аккаунтом Claude.</div>
@@ -2960,7 +2974,10 @@ function subscribeReg(){
 }
 
 /* ---------- routing ---------- */
+let gate=false;
 function route(){
+ if(gate){$('vCreate').hidden=true;$('vRegistry').hidden=true;$('vAuth').hidden=false;document.querySelector('nav').hidden=true;return}
+ $('vAuth').hidden=true;document.querySelector('nav').hidden=false;
  let h=(location.hash||'#create').slice(1),pending=null;const mm=/^check-(\d{4})$/.exec(h);if(mm){h='registry';pending=mm[1]}if(h==='check')h='registry';const v=['create','check','registry'].includes(h)?h:'create';
  $('vCreate').hidden=v!=='create';$('vRegistry').hidden=v!=='registry';
  [['nCreate','create'],['nRegistry','registry']].forEach(([n,k])=>{if(k===v)$(n).setAttribute('aria-current','page');else $(n).removeAttribute('aria-current')});
@@ -2975,6 +2992,49 @@ const localDb=(()=>{const K='mv-registry';const ld=()=>{try{return JSON.parse(lo
  const subs=[];const snap=(id,o)=>({id,exists:id in o,data:()=>o[id]?clone(o[id]):undefined,metadata:{fromCache:false}});
  const notify=()=>{const o=ld();const docs=Object.keys(o).sort((a,b)=>(o[b].issuedAt||0)-(o[a].issuedAt||0)).map(id=>snap(id,o));subs.forEach(cb=>cb({docs,metadata:{fromCache:false}}))};
  return {collection:()=>{const q={doc:id=>({get:async()=>snap(id,ld()),set:async v=>{const o=ld();o[id]=v;sv(o);notify()},update:async p=>{const o=ld();if(!o[id])throw {code:'invalid_argument'};Object.assign(o[id],p);sv(o);notify()}}),orderBy:()=>q,limit:()=>q,onSnapshot:cb=>{subs.push(cb);setTimeout(notify,0);return ()=>{}}};return q}}})();
+
+/* ---------- standalone site: Supabase sign-in and shared registry ---------- */
+const SB_URL='https://pwjhwlpltkjwxdxkjcad.supabase.co',SB_KEY='sb_publishable_s9Hpjnc-okrcOWbUtycEjA_p-ZntvIS';
+let sb=null;const sbSubs=[];
+function loadSb(){return new Promise((ok,no)=>{if(window.supabase)return ok(window.supabase);const s=document.createElement('script');s.src='supabase.js';s.onload=()=>window.supabase?ok(window.supabase):no();s.onerror=no;document.head.appendChild(s)})}
+async function sbNotify(){if(!sb||!sbSubs.length)return;const {data,error}=await sb.from('certificates').select('code,doc').order('issued_at',{ascending:false}).limit(1000);if(error)return;const docs=data.map(r=>({id:r.code,exists:true,data:()=>clone(r.doc),metadata:{fromCache:false}}));sbSubs.forEach(cb=>cb({docs,metadata:{fromCache:false}}))}
+const sbDb={collection:()=>{const T=()=>sb.from('certificates');const q={doc:id=>({
+ get:async()=>{const {data,error}=await T().select('doc').eq('code',id).maybeSingle();if(error)throw error;return {id,exists:!!data,data:()=>data?clone(data.doc):undefined,metadata:{fromCache:false}}},
+ set:async v=>{const {error}=await T().upsert({code:id,doc:v,issued_at:v.issuedAt||Date.now()});if(error)throw error;sbNotify()},
+ update:async p=>{const {data,error}=await T().select('doc').eq('code',id).maybeSingle();if(error)throw error;if(!data)throw {code:'invalid_argument'};const r=await T().update({doc:Object.assign({},data.doc,p)}).eq('code',id);if(r.error)throw r.error;sbNotify()}}),
+ orderBy:()=>q,limit:()=>q,onSnapshot:cb=>{sbSubs.push(cb);sbNotify();return ()=>{}}};return q}};
+function authMsg(t){$('authMsg').textContent=t}
+function showGate(text,allowSend){gate=true;$('authText').textContent=text;$('authForm').hidden=!allowSend;$('bOut').hidden=true;route()}
+async function afterSession(session){
+ if(!session){$('bOut2').hidden=true;showGate('Введите свою почту. Мы пришлём письмо со ссылкой для входа.',true);return}
+ const {data:ok,error}=await sb.rpc('is_allowed');
+ if(error||!ok){$('codeForm').hidden=true;$('bOut2').hidden=false;authMsg('');showGate('У почты '+(session.user.email||'')+' нет доступа к сертификатам.',false);return}
+ gate=false;db=sbDb;dbState='ok';$('dbBanner').hidden=true;$('bOut').hidden=false;
+ let pend=null;try{pend=localStorage.getItem('mv-pending');localStorage.removeItem('mv-pending')}catch(e){}
+ if(pend&&/^\d{4}$/.test(pend)&&!/^#check-/.test(location.hash))location.hash='#check-'+pend;else route();
+}
+async function startStandalone(){
+ gate=true;$('authForm').hidden=true;$('authText').textContent='Загружаю…';route();
+ try{await loadSb()}catch(e){db=localDb;dbState='ok';$('dbBanner').textContent='Общий реестр не загрузился, поэтому пока сертификаты хранятся только в этом браузере.';$('dbBanner').hidden=false;route();return}
+ sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'implicit',persistSession:true,detectSessionInUrl:true,autoRefreshToken:true}});
+ const m=/^#check-(\d{4})$/.exec(location.hash);if(m){try{localStorage.setItem('mv-pending',m[1])}catch(e){}}
+ const {data:{session}}=await sb.auth.getSession();
+ if(/access_token|error_description/.test(location.hash)){if(/error_description/.test(location.hash))authMsg('Ссылка устарела или уже использована. Запросите новую.');history.replaceState(null,'',location.pathname+location.search)}
+ try{const e=localStorage.getItem('mv-email');if(e)$('authEmail').value=e}catch(e){}
+ await afterSession(session);
+ sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')afterSession(ses)});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sbNotify()});setInterval(sbNotify,60000);
+}
+$('authForm').addEventListener('submit',async e=>{e.preventDefault();if(!sb)return;const email=$('authEmail').value.trim();if(!email)return;try{localStorage.setItem('mv-email',email)}catch(_){}
+ $('bSend').disabled=true;authMsg('Отправляю письмо…');
+ const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+ $('bSend').disabled=false;
+ if(error){authMsg(/rate|limit|seconds/i.test(error.message)?'Письмо уже отправлено недавно. Подождите минуту и попробуйте снова.':'Не получилось отправить письмо. Проверьте почту и попробуйте ещё раз.');return}
+ $('codeForm').hidden=false;authMsg('Письмо отправлено на '+email+'. Откройте ссылку из письма или введите код из него.')});
+$('codeForm').addEventListener('submit',async e=>{e.preventDefault();const token=$('authCode').value.replace(/\D/g,'');const email=$('authEmail').value.trim();if(!token||!email)return;authMsg('Проверяю код…');
+ const {error}=await sb.auth.verifyOtp({email,token,type:'email'});if(error)authMsg('Код не подошёл. Проверьте его или запросите новое письмо.')});
+const signOut=async()=>{if(sb){await sb.auth.signOut();db=null;dbState='wait';sbSubs.length=0;regSub=null}};
+$('bOut').onclick=signOut;$('bOut2').onclick=signOut;
 /* ---------- start ---------- */
 function start(data){
  load();if(data&&data.texts){S=Object.assign(defaults(),data)}
@@ -2987,7 +3047,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 const use=n=>window.claude?.use?.(n)??Promise.resolve(null);
 use('downloads').then(d=>{dl=d}).catch(()=>{});
 use('sample').then(s=>{if(s){ask=s;$('aiRow').hidden=false}}).catch(()=>{});
-if(STANDALONE){db=localDb;dbState='ok';$('dbBanner').textContent='Пока реестр хранится только в этом браузере. Выпускайте и проверяйте сертификаты на одном устройстве.';$('dbBanner').hidden=false;route()}
+if(STANDALONE)startStandalone();
 else use('db').then(d=>{db=d;dbState=d?'ok':'none';$('dbBanner').hidden=!!d;route()}).catch(()=>{dbState='none';$('dbBanner').hidden=false;route()});
 }
 </script>
