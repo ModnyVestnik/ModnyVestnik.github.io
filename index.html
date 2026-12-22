@@ -3030,7 +3030,7 @@ $('authForm').addEventListener('submit',async e=>{e.preventDefault();if(!sb)retu
  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
  $('bSend').disabled=false;
  if(error){authMsg(/rate|limit|seconds/i.test(error.message)?'Письмо уже отправлено недавно. Подождите минуту и попробуйте снова.':'Не получилось отправить письмо. Проверьте почту и попробуйте ещё раз.');return}
- $('codeForm').hidden=false;authMsg('Письмо отправлено на '+email+'. Откройте ссылку из письма или введите код из него.')});
+ authMsg('Письмо отправлено на '+email+'. Откройте его на этом же устройстве и нажмите ссылку для входа. Если письма нет, загляните в «Спам».')});
 $('codeForm').addEventListener('submit',async e=>{e.preventDefault();const token=$('authCode').value.replace(/\D/g,'');const email=$('authEmail').value.trim();if(!token||!email)return;authMsg('Проверяю код…');
  const {error}=await sb.auth.verifyOtp({email,token,type:'email'});if(error)authMsg('Код не подошёл. Проверьте его или запросите новое письмо.')});
 const signOut=async()=>{if(sb){await sb.auth.signOut();db=null;dbState='wait';sbSubs.length=0;regSub=null}};

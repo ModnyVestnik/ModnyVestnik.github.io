@@ -12,7 +12,7 @@
 
 1. SQL Editor → вставить `supabase-setup.sql`, подставить почты, Run.
 2. Authentication → URL Configuration: Site URL `https://modnyvestnik.github.io`, в Redirect URLs добавить `https://modnyvestnik.github.io/**`.
-3. Authentication → Emails → Magic Link: добавить в письмо строку `Код: {{ .Token }}`, чтобы можно было войти кодом.
+Вход идёт по ссылке из письма (стандартный шаблон Supabase).
 
 В коде только публичный ключ (publishable). Секретный ключ сюда не кладётся.
 
