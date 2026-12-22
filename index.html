@@ -2698,28 +2698,31 @@ function drawCert(cv,st){
  // lower part: fixed rhythm, laid out top-down
  const ink=t.ink,CB=CY+CH;let y=CY+PH+74;
  const sc=String(st.scope||'').trim().toUpperCase();
- if(sc){font(c,700,24);track(c,3.5);c.fillStyle=ink;c.globalAlpha=.62;c.fillText(sc,X,y);c.globalAlpha=1;track(c,0);y+=64}else y+=20;
+ if(sc){font(c,700,24);track(c,3.5);c.fillStyle=ink;c.globalAlpha=.62;c.fillText(sc,X,y);c.globalAlpha=1;track(c,0);y+=56}else y+=20;
  let ss=56;font(c,800,ss);let sl=wrap(c,String(tx.service||'').toUpperCase(),IW);
  const tooWide=()=>sl.some(l=>c.measureText(l).width>IW);
  while((sl.length>1||tooWide())&&ss>30){ss-=2;font(c,800,ss);sl=wrap(c,String(tx.service||'').toUpperCase(),IW)}
  sl=clip(c,sl,2,IW);c.fillStyle=t.acc;sl.forEach((l,i)=>c.fillText(l,X,y+i*ss*1.08));y+=(sl.length-1)*ss*1.08;
- // recipient, divider and bottom block positions
- const dY=CB-258,nY=dY-40,labY=nY-80;
- let ds=28,dl,lh;const dTop=y+48,dBot=labY-54;
- for(;;){font(c,500,ds);lh=ds*1.36;dl=wrap(c,tx.desc||'',IW);if(dTop+(dl.length-1)*lh<=dBot||ds<=22)break;ds-=1}
+ // bottom: big QR on the right, recipient, code and contact on the left
+ const QS=st.qr?330:0,LW=QS?IW-QS-36:IW;
+ const dY=CB-240;
+ const nm=String(st.nameShown||st.name||'').trim(),shown=nm||'Имя победителя';
+ let ns=80;font(c,800,ns);let nl=[shown];
+ while(c.measureText(nl[0]).width>LW&&ns>50){ns-=2;font(c,800,ns)}
+ if(c.measureText(shown).width>LW){ns=56;font(c,800,ns);nl=wrap(c,shown,LW);while((nl.length>2||nl.some(l=>c.measureText(l).width>LW))&&ns>34){ns-=2;font(c,800,ns);nl=wrap(c,shown,LW)}nl=clip(c,nl,2,LW)}
+ const nlh=ns*1.06,nY=dY-40,nTop=nY-(nl.length-1)*nlh,labY=nTop-ns*0.78-26;
+ let ds=28,dl,lh;const dTop=y+42,dBot=labY-(nl.length>1?42:52);
+ for(;;){font(c,500,ds);lh=ds*1.36;dl=wrap(c,tx.desc||'',IW);if(dTop+(dl.length-1)*lh<=dBot||ds<=20)break;ds-=1}
  dl=clip(c,dl,Math.max(1,Math.floor((dBot-dTop)/lh)+1),IW);c.fillStyle=ink;c.globalAlpha=.82;dl.forEach((l,i)=>c.fillText(l,X,dTop+i*lh));c.globalAlpha=1;
  font(c,700,22);track(c,3.5);c.fillStyle=t.acc;c.fillText(String(st.forLabel||'ДЛЯ').toUpperCase(),X,labY);track(c,0);
- const nm=String(st.nameShown||st.name||'').trim();
- if(nm){fit(c,nm,800,78,36,IW);c.fillStyle=ink;c.fillText(nm,X,nY)}
- else{font(c,800,78);c.fillStyle=ink;c.globalAlpha=.16;c.fillText('Имя победителя',X,nY);c.globalAlpha=1}
- c.strokeStyle=ink;c.globalAlpha=.18;c.lineWidth=2;c.beginPath();c.moveTo(X,dY);c.lineTo(X+IW,dY);c.stroke();c.globalAlpha=1;
- const QS=st.qr?214:0,LW=QS?IW-QS-40:IW;
- if(QS)drawQR(c,st.qr,X+IW-QS,dY+24,QS,ink);
- const lY=dY+56,vY=lY+80;
+ font(c,800,ns);c.fillStyle=ink;if(!nm)c.globalAlpha=.16;nl.forEach((l,i)=>c.fillText(l,X,nTop+i*nlh));c.globalAlpha=1;
+ if(QS)drawQR(c,st.qr,X+IW-QS,CB-30-QS,QS,ink);
+ c.strokeStyle=ink;c.globalAlpha=.18;c.lineWidth=2;c.beginPath();c.moveTo(X,dY);c.lineTo(X+LW,dY);c.stroke();c.globalAlpha=1;
+ const lY=dY+50,vY=lY+80;
  font(c,700,20);track(c,3);c.fillStyle=ink;c.globalAlpha=.6;c.fillText('КОД СЕРТИФИКАТА',X,lY);c.globalAlpha=1;
- font(c,800,76);track(c,10);c.fillStyle=t.acc;c.fillText(st.code||'—',X-2,vY);track(c,0);
- font(c,500,22);const cl=clip(c,wrap(c,st.contact||'',LW),2,LW);
- c.fillStyle=ink;c.globalAlpha=.75;cl.forEach((l,i)=>c.fillText(l,X,vY+50+i*30));c.globalAlpha=1;
+ font(c,800,80);track(c,10);c.fillStyle=t.acc;c.fillText(st.code||'—',X-2,vY);track(c,0);
+ let cs=21;font(c,500,cs);let cl=wrap(c,st.contact||'',LW);while(cl.length>2&&cs>16){cs-=1;font(c,500,cs);cl=wrap(c,st.contact||'',LW)}cl=clip(c,cl,2,LW);
+ c.fillStyle=ink;c.globalAlpha=.75;cl.forEach((l,i)=>c.fillText(l,X,vY+46+i*cs*1.32));c.globalAlpha=1;
  // footer on backdrop
  font(c,700,19);track(c,2.6);c.fillStyle=t.foot;c.globalAlpha=.85;
  c.fillText(String(st.tagline||'').toUpperCase(),CX+8,H-28);
