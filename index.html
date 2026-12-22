@@ -2848,7 +2848,7 @@ async function issueCurrent(){
  if(st.code!==S.code)S.code=st.code;
  S.issued=true;S.dirty=false;S.issuedName=String(S.name||'').trim();S.issuedType=S.type;save();render();return clone(S);
 }
-function issueErr(e){const m={nodb:'Реестр недоступен, поэтому сертификат не выпущен. Откройте страницу под своим аккаунтом Claude.',noname:'Впишите имя победителя, чтобы выпустить сертификат.',full:'Не нашлось свободного кода, попробуйте ещё раз.',quota_exceeded:'Реестр переполнен, удалите старые записи.'};say(m[e&&e.code]||'Не получилось записать сертификат в реестр. Попробуйте ещё раз.')}
+function issueErr(e){const m={nodb:'Реестр недоступен, поэтому сертификат не выпущен. Откройте страницу под своим аккаунтом Claude.',noname:'Впишите имя победителя, чтобы выпустить сертификат.',full:'Не нашлось свободного кода, попробуйте ещё раз.',quota_exceeded:'Реестр переполнен, удалите старые записи.'};const perm=e&&(e.code==='42501'||/permission denied/i.test(e.message||''));say(m[e&&e.code]||(perm?'Реестр не дал записать сертификат: у таблицы нет прав на запись. Нужно один раз выполнить в Supabase строки с grant.':'Не получилось записать сертификат в реестр'+(e&&e.message?': '+e.message:'. Попробуйте ещё раз.')))}
 
 /* ---------- downloads ---------- */
 async function saveFile(name,data){
@@ -2942,7 +2942,7 @@ function showRecord(r){
 }
 async function setStatus(r,status){
  try{const patch={status,updatedAt:Date.now()};if(status==='used')patch.usedAt=Date.now();await col().doc(r.code).update(patch);const s=await col().doc(r.code).get();if(s.exists)showRecord(s.data())}
- catch(e){$('result').prepend(el('p','sub','Не получилось сохранить, попробуйте ещё раз.'))}
+ catch(e){$('result').prepend(el('p','sub','Не получилось сохранить'+(e&&e.message?': '+e.message:', попробуйте ещё раз.')))}
 }
 function openInEditor(r){const sn=clone(r.snap);const t=sn.texts||{};S=Object.assign(S,sn);S.texts=Object.assign(S.texts,t);S.code=r.code;S.issued=true;S.dirty=false;S.issuedName=String(S.name||'').trim();S.issuedType=S.type;fill();save();render();location.hash='#create';say('Открыт сертификат '+r.code+'. Изменения обновятся в реестре при скачивании.')}
 

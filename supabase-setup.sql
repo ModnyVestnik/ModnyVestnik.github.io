@@ -34,6 +34,10 @@ $$;
 revoke all on function public.is_allowed() from public;
 grant execute on function public.is_allowed() to authenticated;
 
+-- Права для вошедших пользователей (правила ниже всё равно пускают только разрешённые почты).
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.certificates to authenticated;
+
 drop policy if exists "certificates read" on public.certificates;
 drop policy if exists "certificates insert" on public.certificates;
 drop policy if exists "certificates update" on public.certificates;
